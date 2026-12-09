@@ -1,5 +1,6 @@
 package com.jpcottin.composespaceinvaders.ui
 
+import android.view.ViewTreeObserver
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Canvas
@@ -25,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.LongState
 import androidx.compose.runtime.getValue
@@ -52,6 +54,7 @@ import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -95,11 +98,20 @@ fun GameScreen(viewModel: GameViewModel) {
     // takes the window's focus without pausing the activity: a round in
     // flight freezes then too, so a bomb does not land while nobody looks.
     // The glasses' projected window does not hold the focus the phone has,
-    // so it is left out.
+    // so it is left out. The window's own listener freezes the round in the
+    // same main-thread message that moves the focus, before any frame can
+    // run; a recomposition on the focus state would let the round go on for
+    // as long as the snapshot and the effect take to catch up.
     if (!onGlasses) {
-        val windowFocused = LocalWindowInfo.current.isWindowFocused
-        LaunchedEffect(viewModel, windowFocused) {
-            if (windowFocused) viewModel.game.resume() else viewModel.game.pause()
+        val view = LocalView.current
+        DisposableEffect(viewModel, view) {
+            val onFocus = { focused: Boolean ->
+                if (focused) viewModel.game.resume() else viewModel.game.pause()
+            }
+            val listener = ViewTreeObserver.OnWindowFocusChangeListener(onFocus)
+            view.viewTreeObserver.addOnWindowFocusChangeListener(listener)
+            onFocus(view.hasWindowFocus())
+            onDispose { view.viewTreeObserver.removeOnWindowFocusChangeListener(listener) }
         }
     }
     GameScreen(

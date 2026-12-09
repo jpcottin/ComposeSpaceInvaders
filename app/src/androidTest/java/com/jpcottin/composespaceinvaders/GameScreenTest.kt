@@ -244,16 +244,11 @@ class GameScreenTest {
         }
         waitForFocus(false)
         assertFalse("the dialog should hold the focus", windowFocused())
-        // The screen hears of the lost focus through a state change that
-        // lands on the main thread after the window's own flag: step frames,
-        // with a beat of real time between them, until the round freezes.
-        for (attempt in 1..50) {
-            if (game.paused) break
-            frames(1)
-            Thread.sleep(20)
-        }
-        assertEquals(Lifecycle.State.RESUMED, scenario.state)
+        // The round freezes with the focus itself, before a single frame runs.
         assertTrue("a window over the game should freeze the round", game.paused)
+        frames(2)
+        assertEquals(Lifecycle.State.RESUMED, scenario.state)
+        assertTrue("the round should stay frozen under the window", game.paused)
         scenario.onActivity { cover.dismiss() }
         waitForFocus(true)
         frames(5)
