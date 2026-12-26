@@ -304,9 +304,11 @@ jobs:
       # that fails (Maven Central answering 429, a plugin the Gradle portal
       # fails to serve) is retried by gradle-retry.sh instead of failing the
       # leg after the boot; the test run in run-instrumented.sh then finds
-      # everything up to date.
+      # everything up to date. The Unified Test Platform that
+      # connectedDebugAndroidTest loads is downloaded here too
+      # (resolveTestPlatformDependencies).
       - name: Build the app and test APKs
-        run: bash .github/scripts/gradle-retry.sh :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
+        run: bash .github/scripts/gradle-retry.sh :app:assembleDebug :app:assembleDebugAndroidTest :app:resolveTestPlatformDependencies --no-daemon
 
       - name: Enable KVM for hardware-accelerated emulator
         run: |
