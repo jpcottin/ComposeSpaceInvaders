@@ -77,8 +77,12 @@ class AutoplayLaunchTest {
         // The badge follows the stored switch, which comes back through
         // DataStore a moment after the engine has already turned, and on a
         // software renderer its first frames can still be laying out: wait
-        // for it to be displayed, not merely present.
-        for (attempt in 1..60) {
+        // for it to be displayed, not merely present. The wait is bounded by
+        // wall time, not by a number of tries: on a slow guest (the XR headset
+        // image on a software renderer) the DataStore round trip alone can
+        // outlast sixty quick tries.
+        val badgeDeadline = System.currentTimeMillis() + BADGE_WAIT_MS
+        while (System.currentTimeMillis() < badgeDeadline) {
             frames(5)
             if (runCatching { composeTestRule.onNodeWithText("AUTO").assertIsDisplayed() }.isSuccess) break
             Thread.sleep(50)
@@ -100,5 +104,9 @@ class AutoplayLaunchTest {
         Thread.sleep(200)
         frames(30)
         assertEquals(Game.State.TITLE, game.state)
+    }
+
+    private companion object {
+        const val BADGE_WAIT_MS = 30_000L
     }
 }
